@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gallery">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
+<title>Telegram Gallery</title>
+<style>
+:root{
+  --bg:#ffffff; --surface:#f3f5f8; --text:#15191e; --muted:#667080; --line:#e2e6ec;
+  --accent:#2a8fe6; --accent-text:#ffffff; --danger:#d93025; --tile:#e9edf2;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#111418; --surface:#1b2027; --text:#eef1f5; --muted:#98a2b1; --line:#2a313b;
+    --accent:#4aa8f5; --accent-text:#0b1220; --danger:#ff6b5e; --tile:#1f252d; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- connect screen ---------- */
+#connect{max-width:520px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px 60px}
+#connect h1{font-size:26px;margin:0 0 6px}
+#connect p.lead{color:var(--muted);margin:0 0 22px}
+.steps{margin:0 0 22px;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 14px 38px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:600}
+.steps code{background:var(--surface);padding:1px 6px;border-radius:5px;font-size:14px}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 6px}
+input.t{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);outline:none}
+input.t:focus{border-color:var(--accent)}
+.btn{border:0;border-radius:10px;padding:12px 18px;background:var(--accent);color:var(--accent-text);font-weight:600}
+.btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
+.btn:disabled{opacity:.55;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+#chatList{display:grid;gap:8px;margin-top:10px}
+#chatList button{text-align:left;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+#chatList small{color:var(--muted);display:block}
+.err{color:var(--danger);font-size:14px;margin-top:12px;min-height:20px}
+.note{font-size:13px;color:var(--muted);margin-top:18px}
+
+/* ---------- gallery ---------- */
+header.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.bar .top{display:flex;align-items:center;gap:10px}
+.bar h1{font-size:19px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar h1 small{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+.icon{width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;flex:none}
+.icon:hover{background:var(--surface)}
+.icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chips{display:flex;gap:8px;margin-top:8px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 14px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-text);font-weight:600}
+main{padding:0 2px calc(110px + env(safe-area-inset-bottom))}
+h2.day{font-size:14px;font-weight:600;margin:0;padding:16px 12px 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:2px}
+@media (min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px}main{padding-left:10px;padding-right:10px}}
+.tile{position:relative;aspect-ratio:1;border:0;padding:0;background:var(--tile);overflow:hidden;display:block;width:100%}
+.tile img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}
+.tile img.on{opacity:1}
+.tile .play{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center}
+.tile .play::after{content:"";border-left:7px solid #fff;border-top:5px solid transparent;border-bottom:5px solid transparent;margin-left:2px}
+.tile:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+#empty{text-align:center;color:var(--muted);padding:70px 24px}
+#empty b{display:block;color:var(--text);font-size:18px;margin-bottom:6px}
+#more{text-align:center;color:var(--muted);font-size:13px;padding:22px}
+#fab{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:6;height:56px;padding:0 22px 0 18px;border-radius:28px;border:0;background:var(--accent);color:var(--accent-text);font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:30;background:#20252c;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:min(92vw,460px);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#drop{position:fixed;inset:0;z-index:40;background:color-mix(in srgb,var(--accent) 22%,transparent);border:4px dashed var(--accent);display:grid;place-items:center;font-size:22px;font-weight:600;pointer-events:none}
+
+/* ---------- viewer ---------- */
+#viewer{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column}
+#viewer .vbar{display:flex;align-items:center;gap:4px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px}
+#viewer .vbar .when{flex:1;font-size:14px;padding-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#viewer .icon{color:#fff;text-decoration:none}
+#viewer .icon:hover{background:rgba(255,255,255,.14)}
+#stage{flex:1;min-height:0;display:grid;place-items:center;position:relative;overflow:hidden}
+#stage img,#stage video{max-width:100%;max-height:100%;object-fit:contain;display:block}
+#stage .msg{padding:24px;text-align:center;color:#c9d1dc;max-width:420px}
+#stage .msg a{color:#7cc1ff}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:24px;line-height:1}
+.nav.prev{left:10px}.nav.next{right:10px}
+@media (hover:none){.nav{display:none}}
+
+/* ---------- settings sheet ---------- */
+#sheetWrap{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+@media (min-width:700px){#sheetWrap{align-items:center}}
+#sheet{background:var(--bg);width:min(100%,460px);border-radius:18px 18px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+@media (min-width:700px){#sheet{border-radius:18px}}
+#sheet h3{margin:0 0 4px;font-size:18px}
+#sheet p{color:var(--muted);font-size:14px;margin:0 0 14px}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.opt div{flex:1}
+.opt b{display:block;font-size:15px}
+.opt span{color:var(--muted);font-size:13px}
+.opt input[type=checkbox]{width:22px;height:22px;margin-top:2px;accent-color:var(--accent)}
+.opt .btn{padding:8px 14px;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- ================= connect ================= -->
+<section id="connect" hidden>
+  <h1>Telegram Gallery</h1>
+  <p class="lead">Your photos and videos, stored in a Telegram chat, shown as one gallery on every device.</p>
+  <ol class="steps">
+    <li>In Telegram, open <code>@BotFather</code>, send <code>/newbot</code> and copy the bot token it gives you.</li>
+    <li>Create a group just for your gallery, add your bot to it and make the bot an <b>admin</b> (it needs to pin and delete messages). Or simply use your private chat with the bot.</li>
+    <li>Send any message in that group (or to the bot), then tap <b>Find my chats</b> below.</li>
+  </ol>
+  <label class="f" for="inTok">Bot token</label>
+  <input class="t" id="inTok" type="password" autocomplete="off" spellcheck="false" placeholder="123456789:AA…">
+  <label class="f" for="inChat">Chat ID</label>
+  <input class="t" id="inChat" inputmode="text" autocomplete="off" spellcheck="false" placeholder="-1001234567890  (or tap Find my chats)">
+  <div id="chatList"></div>
+  <div class="row">
+    <button class="btn ghost" id="btnFind">Find my chats</button>
+    <button class="btn" id="btnConnect">Connect</button>
+  </div>
+  <div class="err" id="connErr" role="alert"></div>
+  <p class="note">The token is saved only in this browser and is sent only to Telegram. Use the same token and chat on your phone and your Mac to see the same gallery. Anyone who has the token can control the bot, so keep it to yourself.</p>
+</section>
+
+<!-- ================= gallery ================= -->
+<section id="app" hidden>
+  <header class="bar">
+    <div class="top">
+      <h1><span id="title">Gallery</span><small id="count"></small></h1>
+      <button class="icon" id="btnRefresh" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+      <button class="icon" id="btnSettings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg></button>
+    </div>
+    <div class="chips" role="group" aria-label="Filter">
+      <button class="chip" data-f="all" aria-pressed="true">All</button>
+      <button class="chip" data-f="p" aria-pressed="false">Photos</button>
+      <button class="chip" data-f="v" aria-pressed="false">Videos</button>
+    </div>
+  </header>
+  <main>
+    <div id="list"></div>
+    <div id="empty" hidden><b>Nothing here yet</b>Tap Upload to add photos and videos. On a Mac you can also drag files onto this page.</div>
+    <div id="more" hidden>Loading older items…</div>
+  </main>
+  <button id="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Upload</button>
+  <input id="pick" type="file" accept="image/*,video/*" multiple hidden>
+</section>
+
+<!-- ================= viewer ================= -->
+<div id="viewer" hidden>
+  <div class="vbar">
+    <button class="icon" id="vClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="when" id="vWhen"></div>
+    <a class="icon" id="vOpen" target="_blank" rel="noopener" aria-label="Open original / download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
+    <a class="icon" id="vTg" target="_blank" rel="noopener" aria-label="Open in Telegram"><svg viewBox="0 0 24 24"><path d="M21 4L3 11l6 2 2 6 3-4 4 3z"/></svg></a>
+    <button class="icon" id="vDel" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+  </div>
+  <div id="stage">
+    <button class="nav prev" id="vPrev" aria-label="Previous">‹</button>
+    <button class="nav next" id="vNext" aria-label="Next">›</button>
+  </div>
+</div>
+
+<!-- ================= settings ================= -->
+<div id="sheetWrap" hidden>
+  <div id="sheet" role="dialog" aria-label="Settings">
+    <h3>Settings</h3>
+    <p id="sheetInfo"></p>
+    <label class="opt"><div><b>Original quality</b><span>Send as files, with no Telegram compression. Uses more data; previews are smaller.</span></div><input type="checkbox" id="optOrig"></label>
+    <div class="opt"><div><b>Import from Telegram</b><span>Add photos and videos that were posted straight into the chat in the last 24 hours. The bot must be an admin of the group.</span></div><button class="btn ghost" id="btnImport">Import</button></div>
+    <div class="opt"><div><b>Disconnect this device</b><span>Removes the token from this browser. Nothing is deleted from Telegram.</span></div><button class="btn danger" id="btnOut">Disconnect</button></div>
+    <div class="row"><button class="btn" id="btnSheetClose">Done</button></div>
+  </div>
+</div>
+
+<div id="toast" hidden role="status"></div>
+<div id="drop" hidden>Drop to upload</div>
+
+<script>
+'use strict';
+/* =========================================================
+   Telegram Gallery — single-file app, no server.
+   Media lives in a Telegram chat (sent by your bot).
+   The list of items ("index") is kept in a pinned text
+   message in the same chat, so every device sees it.
+   ========================================================= */
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+
+let cfg = LS.get('tgg.cfg', null);      // {token, chat, title, orig}
+let TOKEN = cfg ? cfg.token : '';
+const ck = k => 'tgg.' + (cfg ? cfg.chat : '') + '.' + k;
+
+/* ---------------- toast ---------------- */
+let toastTimer = 0;
+function toast(msg, sticky){
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer);
+  if(!sticky) toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+}
+function toastOff(){ clearTimeout(toastTimer); $('toast').hidden = true; }
+
+/* ---------------- Telegram API ---------------- */
+async function tg(method, params, files){
+  for(let attempt = 0; attempt < 8; attempt++){
+    let body;
+    if(files){
+      body = new FormData();
+      for(const k in (params || {})){ const v = params[k]; if(v == null) continue; body.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v)); }
+      for(const k in files) body.append(k, files[k], files[k].name || k);
+    }else{
+      body = new URLSearchParams();
+      for(const k in (params || {})){ const v = params[k]; if(v == null) continue; body.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v)); }
+    }
+    let data;
+    try{
+      const res = await fetch('https://api.telegram.org/bot' + TOKEN + '/' + method, { method:'POST', body });
+      data = await res.json();
+    }catch(e){
+      if(!files && attempt < 2){ await sleep(1500); continue; }
+      throw new Error('Network error. Check your connection and try again.');
+    }
+    if(data.ok) return data.result;
+    if(data.error_code === 429){
+      const w = ((data.parameters && data.parameters.retry_after) || 3) + 1;
+      toast('Telegram asked to slow down, waiting ' + w + 's…', true);
+      await sleep(w * 1000); toastOff(); continue;
+    }
+    if(data.error_code === 401) throw new Error('Telegram rejected the bot token.');
+    throw new Error(data.description || 'Telegram error');
+  }
+  throw new Error('Telegram is rate-limiting. Try again in a minute.');
+}
+
+/* small concurrency queue for getFile lookups */
+const q = []; let active = 0;
+function enqueue(fn){ return new Promise((res, rej) => { q.push([fn, res, rej]); pump(); }); }
+function pump(){
+  while(active < 6 && q.length){
+    const [fn, res, rej] = q.shift(); active++;
+    fn().then(res, rej).finally(() => { active--; pump(); });
+  }
+}
+const urlCache = new Map();  // file_id -> {u, exp}
+function fileUrl(fid){
+  const c = urlCache.get(fid);
+  if(c && c.exp > Date.now()) return Promise.resolve(c.u);
+  return enqueue(async () => {
+    const f = await tg('getFile', { file_id: fid });
+    const u = 'https://api.telegram.org/file/bot' + TOKEN + '/' + f.file_path;
+    urlCache.set(fid, { u, exp: Date.now() + 50 * 60 * 1000 });
+    return u;
+  });
+}
+
+/* ---------------- the index ----------------
+   Item = [type, fileId, thumbId|0, unixDate, messageId]
+   Head (pinned message) = {g:1, n:writes, p:prevChunkMsgId, x:[deleted msg ids], i:[items]}
+   When the head is full it is frozen and a new head is pinned that points back to it. */
+const LABEL = '\uD83D\uDDC2 Gallery index. Please keep this message pinned.\n';
+const MAXLEN = 3900;
+let head = { id:0, n:0, p:0, x:[], i:[] };
+let needPin = false;
+let olderItems = [], olderPtr = 0, loadingOlder = false;
+let items = [];
+
+function parseIdx(text){
+  if(!text) return null;
+  const k = text.indexOf('{'); if(k < 0) return null;
+  try{ const o = JSON.parse(text.slice(k)); return (o && o.g === 1 && Array.isArray(o.i)) ? { n:o.n||0, p:o.p||0, x:o.x||[], i:o.i } : null; }catch(e){ return null; }
+}
+function ser(h){ return LABEL + JSON.stringify({ g:1, n:h.n, p:h.p, x:h.x, i:h.i }); }
+
+async function readMsg(id){
+  // Bots cannot read a message by id, but forwarding one returns its content.
+  const m = await tg('forwardMessage', { chat_id:cfg.chat, from_chat_id:cfg.chat, message_id:id, disable_notification:true });
+  tg('deleteMessage', { chat_id:cfg.chat, message_id:m.message_id }).catch(() => {});
+  return m.text || '';
+}
+
+async function loadHead(){
+  const chat = await tg('getChat', { chat_id: cfg.chat });
+  const title = chat.title || [chat.first_name, chat.last_name].filter(Boolean).join(' ') || 'Gallery';
+  if(title !== cfg.title){ cfg.title = title; LS.set('tgg.cfg', cfg); }
+  const pm = chat.pinned_message;
+  let o = pm ? parseIdx(pm.text) : null, id = pm ? pm.message_id : 0;
+  const local = LS.get(ck('head'), null);
+  needPin = false;
+  if(!o && local && local.id){
+    // something else got pinned on top: recover our index and re-pin on next save
+    let t = ''; try{ t = await readMsg(local.id); }catch(e){}
+    o = parseIdx(t) || local.o; id = local.id; needPin = true;
+  }
+  if(o && local && local.id === id && local.o && (local.o.n || 0) > (o.n || 0)) o = local.o;
+  head = o ? { id, n:o.n, p:o.p, x:o.x.slice(), i:o.i.slice() } : { id:0, n:0, p:0, x:[], i:[] };
+}
+
+async function saveHead(){
+  head.n = (head.n || 0) + 1;
+  const text = ser(head);
+  if(head.id){
+    try{ await tg('editMessageText', { chat_id:cfg.chat, message_id:head.id, text, link_preview_options:{ is_disabled:true } }); }
+    catch(e){
+      if(/not modified/i.test(e.message)){ /* fine */ }
+      else if(/not found|can't be edited|invalid/i.test(e.message)) head.id = 0;
+      else throw e;
+    }
+  }
+  if(!head.id){
+    const m = await tg('sendMessage', { chat_id:cfg.chat, text, disable_notification:true, link_preview_options:{ is_disabled:true } });
+    head.id = m.message_id; needPin = true;
+  }
+  if(needPin){
+    try{ await tg('pinChatMessage', { chat_id:cfg.chat, message_id:head.id, disable_notification:true }); needPin = false; }
+    catch(e){ toast('Could not pin the index. Make the bot an admin with the "Pin messages" right, or other devices will not see new items.'); }
+  }
+  LS.set(ck('head'), { id:head.id, o:{ n:head.n, p:head.p, x:head.x, i:head.i } });
+}
+
+function cacheChunk(id, c){ const all = LS.get(ck('chunks'), {}); all[id] = { p:c.p, i:c.i }; LS.set(ck('chunks'), all); }
+
+function walkCache(){
+  olderItems = []; olderPtr = head.p;
+  const all = LS.get(ck('chunks'), {});
+  while(olderPtr && all[olderPtr]){ olderItems.push(...all[olderPtr].i); olderPtr = all[olderPtr].p; }
+}
+
+function rebuild(){
+  const gone = new Set(head.x), seen = new Set(), out = [];
+  for(const it of head.i.concat(olderItems)){
+    if(!Array.isArray(it) || gone.has(it[4]) || seen.has(it[4])) continue;
+    seen.add(it[4]); out.push(it);
+  }
+  out.sort((a, b) => (b[3] - a[3]) || (b[4] - a[4]));
+  items = out; render();
+}
+
+/* serialise all index writes */
+let lock = Promise.resolve();
+function withLock(fn){ const p = lock.then(fn, fn); lock = p.catch(() => {}); return p; }
+
+function addItems(newItems){
+  return withLock(async () => {
+    await loadHead();                       // pick up changes made on another device
+    const have = new Set(head.i.map(i => i[4]));
+    for(const it of newItems){
+      if(have.has(it[4])) continue;
+      head.i.push(it);
+      if(ser(head).length > MAXLEN && head.i.length > 1){
+        head.i.pop();
+        await saveHead();                   // freeze the full chunk
+        cacheChunk(head.id, head);
+        head = { id:0, n:head.n, p:head.id, x:head.x, i:[it] };
+        needPin = true;
+      }
+    }
+    await saveHead();
+    walkCache(); rebuild();
+  });
+}
+
+function removeItem(it){
+  return withLock(async () => {
+    await loadHead();
+    try{ await tg('deleteMessage', { chat_id:cfg.chat, message_id:it[4] }); }catch(e){}
+    const k = head.i.findIndex(i => i[4] === it[4]);
+    if(k >= 0) head.i.splice(k, 1); else if(!head.x.includes(it[4])) head.x.push(it[4]);
+    await saveHead();
+    walkCache(); rebuild();
+  });
+}
+
+async function loadOlder(){
+  if(loadingOlder || !olderPtr) return;
+  loadingOlder = true;
+  try{
+    const id = olderPtr;
+    const c = parseIdx(await readMsg(id));
+    if(!c){ olderPtr = 0; }
+    else{ cacheChunk(id, c); olderItems.push(...c.i); olderPtr = c.p; }
+    rebuild();
+  }catch(e){ olderPtr = 0; toast('Could not load older items: ' + e.message); render(); }
+  loadingOlder = false;
+  moreObs.unobserve($('more')); moreObs.observe($('more'));   // re-check if still on screen
+}
+
+async function sync(quiet){
+  try{
+    await withLock(async () => { await loadHead(); });
+    walkCache(); rebuild();
+    $('title').textContent = cfg.title || 'Gallery';
+  }catch(e){ if(!quiet) toast(e.message); else { walkCache(); rebuild(); toast(e.message); } }
+}
+
+/* ---------------- message -> item ---------------- */
+function toItem(m, date){
+  const d = date || m.date;
+  if(m.photo && m.photo.length){
+    const ps = m.photo, full = ps[ps.length - 1];
+    const th = ps.find(p => p.width >= 300 || p.height >= 300) || full;
+    return ['p', full.file_id, th.file_id === full.file_id ? 0 : th.file_id, d, m.message_id];
+  }
+  const v = m.video || m.animation;
+  if(v) return ['v', v.file_id, ((v.thumbnail || v.thumb || {}).file_id) || 0, d, m.message_id];
+  const doc = m.document;
+  if(doc){
+    const mt = doc.mime_type || '';
+    const t = mt.indexOf('video/') === 0 ? 'v' : mt.indexOf('image/') === 0 ? 'p' : '';
+    if(!t) return null;
+    return [t, doc.file_id, ((doc.thumbnail || doc.thumb || {}).file_id) || 0, d, m.message_id];
+  }
+  return null;
+}
+
+/* ---------------- upload ---------------- */
+const MB = 1024 * 1024;
+function kindOf(f){
+  const type = f.type || '', name = (f.name || '').toLowerCase();
+  const isImg = type.indexOf('image/') === 0 || /\.(jpe?g|png|gif|webp|heic|heif|bmp)$/.test(name);
+  const isVid = type.indexOf('video/') === 0 || /\.(mp4|mov|m4v|webm|mkv|avi)$/.test(name);
+  if(!isImg && !isVid) return '';
+  if(cfg.orig) return 'document';
+  if(isVid) return 'video';
+  if(/gif|heic|heif|bmp|svg/.test(type + name) || f.size > 10 * MB) return 'document';
+  return 'photo';
+}
+function fileDate(f){
+  const s = Math.floor((f.lastModified || 0) / 1000), now = Math.floor(Date.now() / 1000);
+  return (s > 946684800 && s <= now + 86400) ? s : now;
+}
+let uploading = false;
+async function upload(fileList){
+  if(uploading){ toast('An upload is already running.'); return; }
+  const jobs = []; let skipped = 0;
+  for(const f of fileList){
+    const kind = kindOf(f);
+    if(!kind || f.size > 50 * MB || f.size === 0){ skipped++; continue; }
+    jobs.push({ f, kind });
+  }
+  if(!jobs.length){ toast(skipped ? 'Nothing to upload. Files must be photos or videos under 50 MB.' : 'No files chosen.'); return; }
+  // batches of up to 10: photos+videos together as an album, documents together
+  const batches = [];
+  for(const j of jobs){
+    const cls = j.kind === 'document' ? 'd' : 'm';
+    const last = batches[batches.length - 1];
+    if(last && last.cls === cls && last.list.length < 10 && last.size + j.f.size <= 48 * MB){ last.list.push(j); last.size += j.f.size; }
+    else batches.push({ cls, list:[j], size:j.f.size });
+  }
+  uploading = true; $('fab').disabled = true;
+  let done = 0, failed = 0; const total = jobs.length;
+  const say = () => toast('Uploading ' + Math.min(done + 1, total) + ' of ' + total + '…', true);
+  try{
+    for(const b of batches){
+      say();
+      let got = [];
+      try{ got = await sendBatch(b.list); }
+      catch(e){
+        // album refused (odd dimensions, etc.): send one by one as files
+        for(const j of b.list){
+          try{ got.push(...await sendBatch([{ f:j.f, kind:'document' }])); }
+          catch(e2){ failed++; }
+        }
+      }
+      done += b.list.length;
+      if(got.length) await addItems(got);
+    }
+    let msg = (total - failed) + ' uploaded';
+    if(failed) msg += ', ' + failed + ' failed';
+    if(skipped) msg += ', ' + skipped + ' skipped (not media or over 50 MB)';
+    toast(msg);
+  }catch(e){ toast('Upload stopped: ' + e.message); }
+  uploading = false; $('fab').disabled = false;
+}
+async function sendBatch(list){
+  const base = { chat_id: cfg.chat, disable_notification: true };
+  let msgs;
+  if(list.length === 1){
+    const j = list[0];
+    const method = j.kind === 'photo' ? 'sendPhoto' : j.kind === 'video' ? 'sendVideo' : 'sendDocument';
+    const p = Object.assign({}, base); if(j.kind === 'video') p.supports_streaming = true;
+    msgs = [await tg(method, p, { [j.kind]: j.f })];
+  }else{
+    const media = [], files = {};
+    list.forEach((j, n) => {
+      const e = { type:j.kind, media:'attach://f' + n };
+      if(j.kind === 'video') e.supports_streaming = true;
+      media.push(e); files['f' + n] = j.f;
+    });
+    msgs = await tg('sendMediaGroup', Object.assign({ media }, base), files);
+  }
+  const out = [];
+  msgs.forEach((m, n) => { const it = toItem(m, list[n] ? fileDate(list[n].f) : 0); if(it) out.push(it); });
+  return out;
+}
+
+/* ---------------- import from chat (last 24h, via getUpdates) ---------------- */
+async function importNew(){
+  toast('Checking Telegram…', true);
+  try{
+    let off = LS.get(ck('upd'), 0); const found = [];
+    for(let guard = 0; guard < 20; guard++){
+      const ups = await tg('getUpdates', { offset: off || undefined, timeout:0, limit:100, allowed_updates:['message','channel_post'] });
+      if(!ups.length) break;
+      for(const u of ups){
+        off = u.update_id + 1;
+        const m = u.message || u.channel_post;
+        if(!m || String(m.chat.id) !== String(cfg.chat)) continue;
+        const it = toItem(m); if(it) found.push(it);
+      }
+      if(ups.length < 100) break;
+    }
+    LS.set(ck('upd'), off);
+    const have = new Set(items.map(i => i[4]));
+    const fresh = found.filter(i => !have.has(i[4]));
+    if(fresh.length) await addItems(fresh);
+    toast(fresh.length ? fresh.length + ' item(s) imported' : 'Nothing new found in the last 24 hours.');
+  }catch(e){ toast('Import failed: ' + e.message); }
+}
+
+/* ---------------- rendering ---------------- */
+let filter = 'all', view = [];
+function dayLabel(ts){
+  const d = new Date(ts * 1000), n = new Date();
+  const sd = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((sd(n) - sd(d)) / 864e5);
+  if(diff === 0) return 'Today';
+  if(diff === 1) return 'Yesterday';
+  const o = { weekday:'short', day:'numeric', month:'short' };
+  if(d.getFullYear() !== n.getFullYear()) o.year = 'numeric';
+  return d.toLocaleDateString(undefined, o);
+}
+const thumbObs = new IntersectionObserver(entries => {
+  for(const e of entries){
+    if(!e.isIntersecting) continue;
+    thumbObs.unobserve(e.target);
+    const it = view[+e.target.dataset.k]; if(!it) continue;
+    const fid = it[2] || (it[0] === 'p' ? it[1] : 0); if(!fid) continue;
+    const img = e.target.querySelector('img');
+    fileUrl(fid).then(u => { img.onload = () => img.classList.add('on'); img.src = u; }).catch(() => {});
+  }
+}, { rootMargin:'500px 0px' });
+const moreObs = new IntersectionObserver(es => { if(es.some(e => e.isIntersecting)) loadOlder(); }, { rootMargin:'600px 0px' });
+
+function render(){
+  view = filter === 'all' ? items : items.filter(i => i[0] === filter);
+  const list = $('list'); thumbObs.disconnect(); list.textContent = '';
+  let grid = null, last = '';
+  view.forEach((it, k) => {
+    const lab = dayLabel(it[3]);
+    if(lab !== last){
+      last = lab;
+      const h = document.createElement('h2'); h.className = 'day'; h.textContent = lab; list.appendChild(h);
+      grid = document.createElement('div'); grid.className = 'grid'; list.appendChild(grid);
+    }
+    const b = document.createElement('button'); b.className = 'tile'; b.dataset.k = k;
+    b.setAttribute('aria-label', (it[0] === 'v' ? 'Video, ' : 'Photo, ') + lab);
+    const img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; b.appendChild(img);
+    if(it[0] === 'v'){ const s = document.createElement('span'); s.className = 'play'; b.appendChild(s); }
+    grid.appendChild(b); thumbObs.observe(b);
+  });
+  $('count').textContent = items.length ? items.length + (olderPtr ? '+' : '') + ' items' : '';
+  $('empty').hidden = view.length > 0 || !!olderPtr;
+  $('more').hidden = !olderPtr;
+}
+$('list').addEventListener('click', e => { const t = e.target.closest('.tile'); if(t) openViewer(+t.dataset.k); });
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+  filter = c.dataset.f;
+  document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c ? 'true' : 'false'));
+  render();
+}));
+
+/* ---------------- viewer ---------------- */
+let cur = -1, showToken = 0;
+function clearStage(){
+  const st = $('stage');
+  st.querySelectorAll('img,video,.msg').forEach(n => { if(n.tagName === 'VIDEO'){ try{ n.pause(); n.removeAttribute('src'); n.load(); }catch(e){} } n.remove(); });
+}
+function openViewer(k){ $('viewer').hidden = false; document.body.style.overflow = 'hidden'; show(k); }
+function closeViewer(){ clearStage(); $('viewer').hidden = true; document.body.style.overflow = ''; cur = -1; }
+async function show(k){
+  if(k < 0 || k >= view.length) return;
+  cur = k; const it = view[k], my = ++showToken, st = $('stage');
+  clearStage();
+  $('vWhen').textContent = new Date(it[3] * 1000).toLocaleString(undefined, { dateStyle:'medium', timeStyle:'short' });
+  $('vPrev').hidden = k === 0; $('vNext').hidden = k === view.length - 1;
+  const chat = String(cfg.chat), tgl = $('vTg');
+  if(chat.indexOf('-100') === 0){ tgl.hidden = false; tgl.href = 'https://t.me/c/' + chat.slice(4) + '/' + it[4]; } else tgl.hidden = true;
+  $('vOpen').hidden = true;
+  let el;
+  if(it[0] === 'v'){ el = document.createElement('video'); el.controls = true; el.playsInline = true; el.autoplay = true; el.preload = 'metadata'; }
+  else { el = document.createElement('img'); el.alt = ''; }
+  st.insertBefore(el, st.firstChild);
+  if(it[2]) fileUrl(it[2]).then(u => { if(my !== showToken) return; if(it[0] === 'v') el.poster = u; else if(!el.src) el.src = u; }).catch(() => {});
+  try{
+    const u = await fileUrl(it[1]);
+    if(my !== showToken) return;
+    if(it[0] === 'v'){ el.src = u; }
+    else { const pre = new Image(); pre.onload = () => { if(my === showToken) el.src = u; }; pre.src = u; }
+    $('vOpen').href = u; $('vOpen').hidden = false;
+  }catch(e){
+    if(my !== showToken) return;
+    const big = /too big/i.test(e.message);
+    if(it[0] === 'v' || !it[2]){
+      el.remove();
+      const d = document.createElement('div'); d.className = 'msg';
+      d.textContent = big ? 'This file is over 20 MB, which is the most a bot can stream back. It is safe in your Telegram chat. Open it there with the paper-plane button above.' : 'Could not load this item: ' + e.message;
+      st.insertBefore(d, st.firstChild);
+    }else if(big) toast('Showing the preview. The original is over 20 MB, open it in Telegram.');
+  }
+}
+$('vClose').onclick = closeViewer;
+$('vPrev').onclick = () => show(cur - 1);
+$('vNext').onclick = () => show(cur + 1);
+$('vDel').onclick = async () => {
+  const it = view[cur]; if(!it) return;
+  if(!confirm('Delete this item from the gallery and from the Telegram chat?')) return;
+  const k = cur; toast('Deleting…', true);
+  try{
+    await removeItem(it); toastOff();
+    if(!view.length) closeViewer(); else show(Math.min(k, view.length - 1));
+  }catch(e){ toast('Delete failed: ' + e.message); }
+};
+document.addEventListener('keydown', e => {
+  if($('viewer').hidden) return;
+  if(e.key === 'Escape') closeViewer();
+  else if(e.key === 'ArrowLeft') show(cur - 1);
+  else if(e.key === 'ArrowRight') show(cur + 1);
+});
+let tx = 0, ty = 0;
+$('stage').addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive:true });
+$('stage').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) show(cur + (dx < 0 ? 1 : -1));
+  else if(dy > 110 && Math.abs(dy) > Math.abs(dx) * 1.5) closeViewer();
+}, { passive:true });
+
+/* ---------------- upload triggers ---------------- */
+$('fab').onclick = () => $('pick').click();
+$('pick').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if(fs.length) upload(fs); };
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { if(!cfg) return; e.preventDefault(); dragDepth++; $('drop').hidden = false; });
+window.addEventListener('dragover', e => { if(cfg) e.preventDefault(); });
+window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if(!dragDepth) $('drop').hidden = true; });
+window.addEventListener('drop', e => {
+  if(!cfg) return; e.preventDefault(); dragDepth = 0; $('drop').hidden = true;
+  const fs = [...(e.dataTransfer ? e.dataTransfer.files : [])]; if(fs.length) upload(fs);
+});
+window.addEventListener('paste', e => {
+  if(!cfg || !e.clipboardData) return;
+  const fs = [...e.clipboardData.files]; if(fs.length) upload(fs);
+});
+
+/* ---------------- settings ---------------- */
+$('btnRefresh').onclick = async () => { toast('Refreshing…', true); await sync(); toastOff(); };
+$('btnSettings').onclick = () => {
+  $('sheetInfo').textContent = 'Connected to "' + (cfg.title || cfg.chat) + '" (' + cfg.chat + ').';
+  $('optOrig').checked = !!cfg.orig; $('sheetWrap').hidden = false;
+};
+$('btnSheetClose').onclick = () => { $('sheetWrap').hidden = true; };
+$('sheetWrap').addEventListener('click', e => { if(e.target === $('sheetWrap')) $('sheetWrap').hidden = true; });
+$('optOrig').onchange = e => { cfg.orig = e.target.checked; LS.set('tgg.cfg', cfg); };
+$('btnImport').onclick = () => { $('sheetWrap').hidden = true; importNew(); };
+$('btnOut').onclick = () => {
+  if(!confirm('Disconnect this browser? Your photos stay in Telegram.')) return;
+  LS.del('tgg.cfg'); location.reload();
+};
+
+/* ---------------- connect screen ---------------- */
+function connErr(m){ $('connErr').textContent = m || ''; }
+$('btnFind').onclick = async () => {
+  connErr(''); TOKEN = $('inTok').value.trim();
+  if(!TOKEN){ connErr('Paste the bot token first.'); return; }
+  $('btnFind').disabled = true;
+  try{
+    await tg('getMe');
+    const ups = await tg('getUpdates', { timeout:0, limit:100 });
+    const chats = new Map();
+    for(const u of ups){
+      const m = u.message || u.channel_post || u.edited_message || u.my_chat_member;
+      if(m && m.chat) chats.set(m.chat.id, m.chat);
+    }
+    const box = $('chatList'); box.textContent = '';
+    if(!chats.size){ connErr('No chats seen yet. Send a message in the group (or to the bot) and tap again. In a group, make the bot an admin first.'); }
+    chats.forEach(c => {
+      const b = document.createElement('button');
+      const name = c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || 'Chat';
+      b.textContent = name;
+      const s = document.createElement('small'); s.textContent = c.type + ' · ' + c.id; b.appendChild(s);
+      b.onclick = () => { $('inChat').value = c.id; connErr(''); };
+      box.appendChild(b);
+    });
+  }catch(e){ connErr(e.message); }
+  $('btnFind').disabled = false;
+};
+$('btnConnect').onclick = async () => {
+  connErr(''); TOKEN = $('inTok').value.trim(); const chat = $('inChat').value.trim();
+  if(!TOKEN || !chat){ connErr('Enter both the bot token and the chat ID.'); return; }
+  $('btnConnect').disabled = true;
+  try{
+    await tg('getMe');
+    const c = await tg('getChat', { chat_id: chat });
+    cfg = { token:TOKEN, chat:String(c.id), title:c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || 'Gallery', orig:false };
+    LS.set('tgg.cfg', cfg);
+    $('inTok').value = '';
+    start();
+  }catch(e){ connErr(/chat not found/i.test(e.message) ? 'Chat not found. Check the ID and that the bot is a member of the chat.' : e.message); }
+  $('btnConnect').disabled = false;
+};
+
+/* ---------------- boot ---------------- */
+function start(){
+  $('connect').hidden = true; $('app').hidden = false;
+  $('title').textContent = cfg.title || 'Gallery';
+  // show what this device already knows straight away, then sync
+  const local = LS.get(ck('head'), null);
+  if(local && local.o){ head = { id:local.id, n:local.o.n||0, p:local.o.p||0, x:local.o.x||[], i:local.o.i||[] }; walkCache(); rebuild(); }
+  else render();
+  moreObs.observe($('more'));
+  sync(true);
+}
+document.addEventListener('visibilitychange', () => { if(cfg && !document.hidden && !uploading && $('viewer').hidden) sync(true); });
+if(cfg) start(); else $('connect').hidden = false;
+</script>
+</body>
+</html>
